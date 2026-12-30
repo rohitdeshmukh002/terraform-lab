@@ -22,6 +22,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   security-scan:
@@ -29,24 +30,44 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Step 1: Checkout repository
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      # Step 2: Setup Python
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+      # Step 3: Install Checkov
       - name: Install Checkov
         run: |
           python -m pip install --upgrade pip
           pip install checkov==3.4.20
 
+      # Step 4: Run security scan
       - name: Run Checkov Security Scan
         run: |
           checkov \
             -d environments \
             --framework terraform
 
+      # Step 5: Security scan completed
       - name: Security Scan Completed
         run: echo "All enforced Terraform security checks passed"
+
+      # Step 6: Authenticate with AWS using OIDC
+      - name: Configure AWS Credentials
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: GitHubActionsTerraformSession
+
+      # Step 7: Verify AWS identity
+      - name: Verify AWS Identity
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          aws sts get-caller-identity
