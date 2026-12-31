@@ -148,3 +148,78 @@ jobs:
           path: environments/dev/tfplan
           if-no-files-found: error
           retention-days: 1
+
+
+
+  # --------------------------------
+  # Job 3: Terraform Apply
+  # --------------------------------
+
+  terraform-apply:
+    name: Terraform Dev Apply
+
+    runs-on: ubuntu-latest
+
+    needs: terraform-plan
+
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main'
+
+    # This is what connects the job to
+    # the protected GitHub Environment.
+    environment:
+      name: dev
+
+    permissions:
+      contents: read
+      id-token: write
+
+    defaults:
+      run:
+        working-directory: environments/dev
+
+    env:
+      TF_IN_AUTOMATION: true
+      TF_INPUT: false
+
+    steps:
+
+      # Step 1: Checkout repository
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # Step 2: Setup Terraform
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.3
+
+      # Step 3: Authenticate with AWS using OIDC
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: GitHubActionsTerraformApply
+
+      # Step 4: Initialize the same S3 backend
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      # Step 5: Download the exact plan from the Plan job
+
+      - name: Download Terraform Plan
+        uses: actions/download-artifact@v4
+        with:
+          name: dev-terraform-plan-${{ github.sha }}
+          path: environments/dev
+
+      # Step 6: Apply the saved plan
+
+      - name: Terraform Apply
+        run: terraform apply -input=false tfplan
