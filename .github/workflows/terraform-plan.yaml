@@ -1,6 +1,10 @@
 
 name: Terraform Security and Plan
 
+concurrency:
+  group: terraform-dev
+  cancel-in-progress: false
+
 on:
   pull_request:
     branches:
