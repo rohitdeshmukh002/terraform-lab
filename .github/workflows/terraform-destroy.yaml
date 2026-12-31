@@ -1,16 +1,16 @@
 
 name: Terraform Dev Destroy
 
+concurrency:
+  group: terraform-dev
+  cancel-in-progress: false
+
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
   id-token: write
-
-concurrency:
-  group: terraform-dev
-  cancel-in-progress: false
 
 env:
   TF_IN_AUTOMATION: true
