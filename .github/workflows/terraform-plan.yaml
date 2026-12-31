@@ -120,9 +120,9 @@ jobs:
         run: |
           aws sts get-caller-identity
 
-            - name: Verify AWS Permissions
+      - name: Verify AWS Permissions
         run: |
-          echo "Checking AWS identity..."
+          echo "Checking AWS identity..." 
           aws sts get-caller-identity
 
           echo "Checking EC2 permissions..."
