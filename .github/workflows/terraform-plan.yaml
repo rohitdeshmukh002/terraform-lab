@@ -115,17 +115,13 @@ jobs:
           role-session-name: GitHubActionsTerraformSession
 
       # Step 9: Verify AWS identity
-      - name: Verify AWS Identity
+      - name: Verify AWS Permissions
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
-          aws sts get-caller-identity
-
-      - name: Verify AWS Permissions
-        run: |
-          echo "Checking AWS identity..." 
-          aws sts get-caller-identity
-
           echo "Checking EC2 permissions..."
+
           aws ec2 describe-instances \
             --region ap-south-1 \
-            --max-results 5 
+            --max-results 5
+
+          echo "AWS permission verification completed" 
